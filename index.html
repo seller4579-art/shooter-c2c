@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Vault — Secure Payment</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#050508;--panel:#0c0b14;
+  --violet:#8b5cf6;--violet2:#a78bfa;--cyan:#22d3ee;--ember:#fb923c;
+  --green:#22c55e;--red:#f43f5e;
+  --text:#f8fafc;--dim:#8e8aa6;
+  --border:rgba(139,92,246,.22);
+  --glass:rgba(12,11,20,.86);
+  --shadow:0 14px 40px rgba(0,0,0,.75);
+}
+body{
+  background:
+    radial-gradient(ellipse 85% 55% at 50% -12%,rgba(139,92,246,.22),transparent 62%),
+    radial-gradient(ellipse 60% 45% at 88% 105%,rgba(34,211,238,.12),transparent 60%),
+    var(--bg);
+  color:var(--text);font-family:system-ui,-apple-system,sans-serif;
+  padding-bottom:92px;overflow-x:hidden;-webkit-font-smoothing:antialiased;min-height:100vh;
+}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.hidden{display:none!important}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--violet),var(--cyan));border-radius:10px}
+
+@keyframes tickerScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideDown{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes zoomIn{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:scale(1)}}
+@keyframes pulseDot{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(34,197,94,.55)}50%{opacity:.65;box-shadow:0 0 0 6px rgba(34,197,94,0)}}
+@keyframes scanLine{0%,100%{top:16%}50%{top:84%}}
+@keyframes sheetUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+
+.crypto-ticker{position:fixed;top:0;left:0;right:0;z-index:99;height:30px;
+  background:rgba(5,5,8,.96);border-bottom:1px solid rgba(139,92,246,.2);
+  overflow:hidden;display:flex;align-items:center}
+.ticker-track{display:flex;gap:48px;white-space:nowrap;animation:tickerScroll 45s linear infinite;padding-left:20px}
+.ticker-item{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;color:var(--dim)}
+.ticker-item .sym{color:var(--violet2);font-weight:800}
+.ticker-item .price{color:var(--text);font-weight:800}
+.ticker-item .up{color:var(--green);font-weight:800}
+.ticker-item .down{color:var(--red);font-weight:800}
+
+.app{width:min(100%,680px);margin:auto;padding:44px 16px 24px;animation:fadeUp .35s ease}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.logo{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:900;font-style:italic}
+.logo-icon{width:40px;height:40px;border-radius:12px;
+  background:linear-gradient(145deg,var(--violet2),var(--violet) 55%,#4c1d95);
+  display:grid;place-items:center;color:#fff;box-shadow:0 4px 16px rgba(139,92,246,.45)}
+.logo-icon svg{width:20px;height:20px}
+.logo span b{color:var(--cyan)}
+.profile{width:42px;height:42px;border-radius:13px;
+  background:linear-gradient(145deg,rgba(139,92,246,.25),rgba(34,211,238,.08));
+  border:1px solid rgba(139,92,246,.45);color:var(--violet2);
+  display:grid;place-items:center;font-weight:900;font-size:14px}
+
+.trust-bar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:10px 0 16px;padding:2px}
+.trust-bar::-webkit-scrollbar{display:none}
+.trust-badge{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:50px;
+  background:var(--glass);border:1px solid var(--border);font-size:10px;font-weight:800;color:var(--dim);white-space:nowrap}
+.trust-badge svg{width:12px;height:12px;stroke:var(--cyan);fill:none;stroke-width:2}
+
+.account{padding:20px 22px;border-radius:22px;margin-bottom:18px;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,rgba(139,92,246,.14),rgba(34,211,238,.03)),var(--glass);
+  border:1px solid var(--border);box-shadow:var(--shadow)}
+.accountTop{display:flex;align-items:center;gap:14px}
+.vx{width:52px;height:52px;border-radius:16px;background:linear-gradient(145deg,#181526,#0a0910);
+  border:1.5px solid rgba(139,92,246,.55);display:grid;place-items:center;color:var(--cyan);font-weight:900;font-size:20px}
+.uid{font-size:16px;font-weight:800}
+.secure{display:inline-flex;align-items:center;gap:6px;margin-top:5px;padding:4px 11px;border-radius:50px;
+  background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.32);color:var(--cyan);
+  font-size:9px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
+.secure::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--cyan);animation:pulseDot 2s infinite}
+.divider{height:1px;margin:16px 0 14px;background:linear-gradient(90deg,transparent,rgba(139,92,246,.45),rgba(34,211,238,.35),transparent)}
+.accountBottom{display:flex;justify-content:space-between;align-items:center;font-size:10px}
+.node{padding:6px 11px;border-radius:50px;background:rgba(139,92,246,.12);
+  border:1px solid rgba(139,92,246,.32);color:var(--violet2);font-weight:800}
+.unverified{color:var(--dim);font-weight:700;display:flex;align-items:center;gap:5px}
+.unverified::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--ember)}
+
+.search-box{display:flex;align-items:center;gap:10px;padding:0 18px;height:48px;border-radius:15px;
+  background:var(--glass);border:1px solid var(--border);margin-bottom:12px}
+.search-box svg{width:16px;height:16px;stroke:var(--dim);fill:none;stroke-width:2}
+.search-box input{flex:1;height:100%;background:transparent;border:0;outline:0;color:var(--text);font-size:13px;font-weight:600}
+.search-box input::placeholder{color:var(--dim)}
+
+.filters{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:16px;padding:2px}
+.filters::-webkit-scrollbar{display:none}
+.filter{padding:9px 18px;border-radius:50px;background:var(--glass);border:1px solid var(--border);
+  color:var(--dim);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.filter.active{background:linear-gradient(135deg,var(--violet2),var(--violet));border-color:var(--violet);color:#fff}
+
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.stat{padding:16px 10px;border-radius:16px;background:var(--glass);border:1px solid var(--border);text-align:center}
+.statTitle{color:var(--dim);font-size:9px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;
+  display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulseDot 2s infinite}
+.statNum{font-size:24px;font-weight:900}
+.statNum.flash-green{color:var(--green)}
+.statNum.flash-red{color:var(--red)}
+.cyan{color:var(--cyan)}
+
+#cards,#trendingCards{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:768px){#cards,#trendingCards{grid-template-columns:1fr 1fr}}
+
+.card{position:relative;border-radius:22px;overflow:hidden;animation:fadeUp .4s ease;
+  background:linear-gradient(140deg,rgba(139,92,246,.1),rgba(34,211,238,.02)),#0b0a12;
+  border:1px solid var(--border);box-shadow:var(--shadow);transition:.22s;cursor:pointer}
+.card:hover{border-color:rgba(139,92,246,.55);transform:translateY(-2px)}
+.card-body{padding:20px 20px 14px;pointer-events:none}
+.cardTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.brand{padding:5px 12px;border-radius:50px;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.32);
+  color:var(--cyan);font-size:9px;font-weight:900;letter-spacing:.8px}
+.chip{width:38px;height:24px;border-radius:5px;background:linear-gradient(145deg,#a78bfa,#8b5cf6,#4c1d95)}
+.bank{color:var(--dim);font-size:11px;font-weight:800;letter-spacing:.8px;margin-bottom:14px;text-transform:uppercase}
+.bank strong{color:var(--text)}
+.cardNumber{display:flex;justify-content:space-between;font-size:16px;font-weight:900;letter-spacing:2px;margin-bottom:14px}
+.mask{color:var(--dim);font-weight:700}
+.info{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}
+.label{color:var(--dim);font-size:8px;font-weight:800;letter-spacing:.8px;margin-bottom:3px}
+.value{font-size:11px;font-weight:800}
+.value.limit{color:var(--green);font-size:13px}
+.progress{height:5px;background:rgba(139,92,246,.15);border-radius:5px;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--violet),var(--cyan))}
+.new-badge{position:absolute;top:12px;right:12px;background:linear-gradient(135deg,var(--cyan),#0891b2);
+  color:#001018;padding:4px 11px;border-radius:50px;font-size:9px;font-weight:900;z-index:5}
+.viewing-badge{position:absolute;top:12px;left:12px;background:rgba(251,146,60,.92);color:#1a0b00;
+  padding:4px 11px;border-radius:50px;font-size:9px;font-weight:900;z-index:5}
+.card-foot{display:flex;gap:8px;padding:0 16px 16px}
+.buy{flex:1;padding:14px;border-radius:50px;background:linear-gradient(135deg,var(--violet2),var(--violet));
+  color:#fff;font-size:13px;font-weight:900;letter-spacing:.7px;text-transform:uppercase;
+  box-shadow:0 6px 20px rgba(139,92,246,.4)}
+.buy:active{transform:scale(.98)}
+.detail-btn{width:46px;height:46px;border-radius:50%;background:var(--glass);
+  border:1px solid var(--border);color:var(--cyan);display:grid;place-items:center}
+.detail-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+
+.reviews{margin-top:22px}
+.reviews-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding:0 4px}
+.reviews-title h3{font-size:13px;font-weight:900}
+.reviews-title span{color:var(--cyan);font-size:12px;font-weight:900}
+.reviews-row{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.reviews-row::-webkit-scrollbar{display:none}
+.review-card{flex:0 0 250px;padding:15px;border-radius:16px;background:var(--glass);border:1px solid var(--border)}
+.review-stars{color:var(--ember);font-size:12px;margin-bottom:6px;letter-spacing:2px}
+.review-text{font-size:12px;line-height:1.55;font-weight:600;margin-bottom:10px}
+.review-user{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--dim);font-weight:800}
+.review-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--violet2),var(--cyan));
+  display:grid;place-items:center;color:#000;font-size:10px;font-weight:900}
+.verified-tag{color:var(--green);font-size:8px;font-weight:900;margin-left:auto}
+
+.live{position:fixed;z-index:50;left:50%;bottom:84px;transform:translateX(-50%);
+  width:min(92%,620px);display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:50px;
+  background:rgba(8,7,14,.94);border:1px solid rgba(139,92,246,.35);box-shadow:var(--shadow)}
+.liveBadge{flex:none;padding:7px 13px;border-radius:50px;color:#000;
+  background:linear-gradient(135deg,var(--cyan),var(--violet2));font-size:10px;font-weight:900}
+.liveText{line-height:1.35;white-space:nowrap;overflow:hidden;flex:1}
+.liveText strong{font-size:11px;font-weight:800}
+.liveText b{color:var(--cyan)}
+.liveText small{color:var(--dim);font-size:9px;font-weight:600}
+
+.notification{position:fixed;top:40px;right:16px;z-index:300;padding:12px 18px;border-radius:50px;
+  background:var(--glass);border:1px solid var(--violet);font-size:12px;font-weight:700;
+  display:none;box-shadow:var(--shadow);animation:slideDown .25s ease}
+.notification.show{display:block}
+
+.screen{width:min(100%,460px);margin:0 auto;padding:24px 16px 80px;animation:fadeUp .3s ease}
+.secureHead{display:flex;justify-content:space-between;align-items:center;padding:14px 0;
+  border-bottom:1px solid var(--border);margin-bottom:18px}
+.vault{color:var(--violet2);font-size:19px;font-weight:900}
+.securePill{background:linear-gradient(135deg,var(--violet2),var(--violet));color:#fff;
+  padding:5px 14px;border-radius:50px;font-size:10px;font-weight:900;margin-left:8px}
+.encrypted{color:var(--dim);font-size:9px;font-weight:800;letter-spacing:.6px}
+
+.amount{text-align:center;padding:18px 0}
+.amount h1{color:var(--cyan);font-size:38px;font-weight:900}
+.amount p{margin-top:10px;color:var(--dim);font-size:12px;font-weight:700}
+.amount b{color:var(--violet2)}
+
+.methods{display:flex;flex-direction:column;gap:10px}
+.method{padding:13px 18px;border:1px solid var(--border);border-radius:18px;background:var(--glass);
+  display:flex;align-items:center;gap:14px;text-align:left;transition:.2s}
+.method:hover{border-color:var(--violet);transform:translateY(-2px)}
+.methodIcon{width:40px;height:40px;border-radius:12px;background:#fff;color:#000;display:grid;place-items:center;
+  font-weight:900;font-size:13px;border:2px solid rgba(139,92,246,.4)}
+.methodName{font-size:14px;font-weight:800}
+.methodSub{font-size:10px;color:var(--dim);margin-top:2px}
+.arrow{margin-left:auto;color:var(--cyan);font-size:18px}
+
+.qrPage{max-width:420px;margin:0 auto}
+.timer{text-align:center;color:var(--ember);font-size:30px;font-weight:900;margin:6px 0 14px;
+  letter-spacing:2px;font-family:monospace}
+.qrBox{width:min(62vw,230px);aspect-ratio:1;margin:0 auto 14px;padding:14px;border-radius:24px;
+  background:#fff;border:3px solid var(--violet);box-shadow:0 0 34px rgba(139,92,246,.45);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:zoom-in}
+.qrBox img{width:100%;height:100%;object-fit:contain;display:block;border-radius:10px}
+.zoom-hint{text-align:center;color:var(--dim);font-size:10px;font-weight:700;margin-bottom:12px}
+.qrLabel{text-align:center;color:var(--cyan);font-size:12px;font-weight:800;margin-bottom:16px;line-height:1.6}
+.qrLabel small{color:var(--dim);display:block;margin-top:4px;font-size:11px}
+.verify{width:100%;padding:16px;border-radius:50px;
+  background:linear-gradient(135deg,var(--violet2),var(--violet));
+  color:#fff;font-size:15px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;
+  box-shadow:0 6px 20px rgba(139,92,246,.42);margin-bottom:10px;position:relative}
+.verify .spinner{display:none;width:18px;height:18px;border:3px solid #fff;border-top-color:transparent;
+  border-radius:50%;animation:spin .7s linear infinite;margin:0 auto}
+.verify.loading .btn-text{display:none}
+.verify.loading .spinner{display:block}
+.cancel{width:100%;padding:14px;border-radius:50px;border:2px solid rgba(139,92,246,.4);
+  color:var(--violet2);font-size:14px;font-weight:800;text-transform:uppercase}
+.infoBox{margin-top:16px;padding:16px;border-radius:18px;border:1px solid var(--border);background:var(--glass)}
+.infoBox h3{color:var(--violet2);font-size:12px;font-weight:900;margin-bottom:8px}
+.infoBox p{color:var(--dim);font-size:12px;line-height:1.7;font-weight:600}
+
+.qr-fullscreen{position:fixed;inset:0;z-index:400;background:rgba(3,2,8,.97);
+  display:none;align-items:center;justify-content:center;flex-direction:column;padding:20px;
+  animation:zoomIn .22s cubic-bezier(.34,1.4,.64,1)}
+.qr-fullscreen.show{display:flex}
+.qr-fullscreen .fs-box{width:min(88vw,88vh,460px);aspect-ratio:1;background:#fff;
+  border-radius:28px;padding:18px;border:3px solid var(--violet);
+  box-shadow:0 0 60px rgba(139,92,246,.55);display:flex;align-items:center;justify-content:center;position:relative}
+.qr-fullscreen .fs-box img{width:100%;height:100%;object-fit:contain;border-radius:14px}
+.qr-fullscreen .fs-scan{position:absolute;left:14px;right:14px;height:2px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  box-shadow:0 0 12px var(--cyan);animation:scanLine 2.4s ease-in-out infinite}
+.qr-fullscreen .fs-amount{margin-top:18px;color:var(--cyan);font-size:28px;font-weight:900}
+.qr-fullscreen .fs-upi{margin-top:6px;color:var(--dim);font-size:12px;font-weight:700}
+.qr-fullscreen .fs-close{margin-top:20px;padding:14px 34px;border-radius:50px;
+  background:linear-gradient(135deg,var(--violet2),var(--violet));color:#fff;
+  font-size:14px;font-weight:900;text-transform:uppercase}
+
+/* DETAIL SHEET */
+.detail-sheet{position:fixed;inset:0;z-index:380;background:rgba(3,2,8,.82);
+  display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(8px)}
+.detail-sheet.show{display:flex}
+.detail-card{width:min(100%,520px);max-height:88vh;overflow-y:auto;
+  background:linear-gradient(160deg,rgba(139,92,246,.16),rgba(34,211,238,.03)),#0a0912;
+  border:1px solid rgba(139,92,246,.45);border-bottom:0;border-radius:26px 26px 0 0;
+  padding:22px 20px 26px;animation:sheetUp .25s ease;box-shadow:0 -12px 50px rgba(0,0,0,.85)}
+.sheet-grab{width:44px;height:4px;border-radius:50px;background:rgba(139,92,246,.4);margin:0 auto 18px}
+.sheet-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.sheet-brand{font-size:11px;font-weight:900;color:var(--cyan);letter-spacing:1px;text-transform:uppercase}
+.sheet-bank{font-size:20px;font-weight:900;margin-top:4px}
+.sheet-close{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.06);
+  border:1px solid var(--border);color:var(--dim);display:grid;place-items:center}
+.sheet-close svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2}
+.sheet-card-face{padding:20px;border-radius:20px;margin-bottom:16px;
+  background:linear-gradient(135deg,rgba(139,92,246,.22),rgba(34,211,238,.06));
+  border:1px solid rgba(139,92,246,.4);position:relative;overflow:hidden}
+.sheet-chip{width:42px;height:28px;border-radius:6px;background:linear-gradient(145deg,#a78bfa,#8b5cf6,#4c1d95);margin-bottom:18px}
+.sheet-num{font-size:17px;font-weight:900;letter-spacing:2.5px;margin-bottom:16px}
+.sheet-face-bottom{display:flex;justify-content:space-between;align-items:flex-end}
+.sheet-mini{font-size:8px;color:var(--dim);font-weight:800;letter-spacing:.8px;text-transform:uppercase;margin-bottom:3px}
+.sheet-mini-val{font-size:11px;font-weight:800}
+.sheet-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.sheet-box{padding:13px 14px;border-radius:14px;background:rgba(5,5,8,.55);border:1px solid var(--border)}
+.sheet-box .k{font-size:8px;color:var(--dim);font-weight:800;letter-spacing:.8px;text-transform:uppercase;margin-bottom:5px}
+.sheet-box .v{font-size:14px;font-weight:900}
+.sheet-box .v.green{color:var(--green)}
+.sheet-box .v.cyan{color:var(--cyan)}
+.sheet-box .v.violet{color:var(--violet2)}
+.sheet-actions{display:flex;gap:10px}
+.sheet-buy{flex:1;padding:16px;border-radius:50px;background:linear-gradient(135deg,var(--violet2),var(--violet));
+  color:#fff;font-size:14px;font-weight:900;text-transform:uppercase;letter-spacing:.8px;
+  box-shadow:0 6px 20px rgba(139,92,246,.4)}
+.sheet-cancel{padding:16px 22px;border-radius:50px;border:1px solid var(--border);
+  color:var(--dim);font-size:12px;font-weight:800;text-transform:uppercase}
+
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:100;background:rgba(5,5,8,.96);
+  border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:10px 8px}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--dim);
+  font-size:9px;font-weight:800;text-transform:uppercase;padding:4px}
+.nav-item svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+.nav-item.active{color:var(--cyan)}
+
+.verify-overlay{position:fixed;inset:0;background:rgba(3,2,8,.95);z-index:350;display:none;
+  align-items:center;justify-content:center;flex-direction:column;padding:20px;text-align:center}
+.verify-overlay.show{display:flex}
+.verify-overlay .spinner-big{width:56px;height:56px;border:5px solid rgba(139,92,246,.2);
+  border-top-color:var(--violet2);border-right-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite}
+.verify-overlay h2{color:var(--violet2);margin-top:20px;font-size:18px;font-weight:900;letter-spacing:1px}
+.verify-overlay p{color:var(--dim);margin-top:8px;font-size:12px}
+
+.error-box{position:fixed;z-index:360;top:44px;left:50%;transform:translateX(-50%);
+  width:min(92%,420px);padding:14px 18px;border-radius:16px;
+  background:rgba(10,9,18,.97);border:1px solid rgba(244,63,94,.55);display:none;
+  animation:slideDown .25s ease;box-shadow:var(--shadow)}
+.error-box.show{display:block}
+.error-box b{font-size:13px;color:#fb7185;display:block}
+.error-box p{font-size:11px;color:#cbd5e1;margin-top:4px}
+
+.trend-head{display:flex;align-items:center;gap:14px;padding:6px 0 16px;border-bottom:1px solid var(--border);margin-bottom:18px}
+.trend-back{width:40px;height:40px;border-radius:12px;background:var(--glass);
+  border:1px solid var(--border);color:var(--violet2);display:grid;place-items:center}
+.trend-title{font-size:18px;font-weight:900}
+.trend-title span{color:var(--cyan)}
+.trend-sub{color:var(--dim);font-size:9px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;margin-top:3px}
+
+.refer-card{padding:28px 22px;border-radius:26px;text-align:center;
+  background:linear-gradient(145deg,rgba(139,92,246,.14),rgba(34,211,238,.03)),var(--glass);
+  border:1px solid var(--border);box-shadow:var(--shadow)}
+.refer-icon{width:80px;height:80px;margin:0 auto 16px;border-radius:22px;
+  background:linear-gradient(145deg,rgba(139,92,246,.3),rgba(34,211,238,.08));
+  border:2px solid var(--violet);display:grid;place-items:center}
+.refer-icon svg{width:36px;height:36px;stroke:var(--cyan);fill:none;stroke-width:2}
+.refer-card h2{color:var(--cyan);font-size:22px;font-weight:900;margin-bottom:8px}
+.refer-card p{color:var(--dim);font-size:12px;line-height:1.7;margin-bottom:20px;font-weight:600}
+.refer-code-box{background:rgba(5,5,8,.6);border:2px dashed var(--violet);border-radius:18px;padding:16px;margin-bottom:16px}
+.refer-code-box small{color:var(--dim);font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
+.refer-code-box .code{font-size:28px;font-weight:900;color:var(--cyan);letter-spacing:4px;font-family:monospace;margin-top:6px}
+.refer-stats{display:flex;gap:10px;margin-bottom:18px}
+.refer-stat{flex:1;padding:13px 8px;border-radius:14px;background:rgba(139,92,246,.08);border:1px solid var(--border)}
+.refer-stat .num{font-size:19px;font-weight:900;color:var(--violet2)}
+.refer-stat .lbl{font-size:9px;color:var(--dim);font-weight:800;letter-spacing:.8px;margin-top:4px;text-transform:uppercase}
+.refer-btn{width:100%;padding:14px;border-radius:50px;font-size:13px;font-weight:900;margin-bottom:10px;
+  text-transform:uppercase;letter-spacing:.5px;display:flex;align-items:center;justify-content:center;gap:8px}
+.refer-btn.whatsapp{background:linear-gradient(135deg,#25d366,#128c7e);color:#fff}
+.refer-btn.copy{background:linear-gradient(135deg,var(--cyan),#0891b2);color:#001018}
+.refer-btn.close{background:transparent;color:var(--dim);border:2px solid var(--border)}
+
+.profile-card{padding:26px 22px;border-radius:26px;
+  background:linear-gradient(145deg,rgba(139,92,246,.14),rgba(34,211,238,.03)),var(--glass);
+  border:1px solid var(--border);box-shadow:var(--shadow)}
+.profile-avatar{width:84px;height:84px;margin:0 auto 14px;border-radius:24px;
+  background:linear-gradient(145deg,#181526,#0a0910);border:2px solid var(--violet);
+  display:grid;place-items:center;color:var(--cyan);font-size:28px;font-weight:900}
+.profile-name{text-align:center;color:var(--cyan);font-size:19px;font-weight:900}
+.profile-uid{text-align:center;color:var(--dim);font-size:12px;font-weight:700;margin-top:4px;margin-bottom:20px}
+.profile-row{display:flex;justify-content:space-between;padding:11px 0;font-size:12px;border-bottom:1px solid var(--border)}
+.profile-row:last-child{border-bottom:none}
+.profile-row .p-label{color:var(--dim);font-weight:700}
+.profile-row .p-value{color:var(--text);font-weight:800}
+.profile-row .p-value.green{color:var(--green)}
+</style>
+</head>
+<body>
+
+<div class="crypto-ticker">
+  <div class="ticker-track">
+    <span class="ticker-item"><span class="sym">BTC</span><span class="price">$43,215</span><span class="up">▲ +2.4%</span></span>
+    <span class="ticker-item"><span class="sym">ETH</span><span class="price">$2,285</span><span class="down">▼ -1.2%</span></span>
+    <span class="ticker-item"><span class="sym">USDT</span><span class="price">₹90.12</span><span class="up">▲ +0.1%</span></span>
+    <span class="ticker-item"><span class="sym">BNB</span><span class="price">$312.45</span><span class="up">▲ +3.1%</span></span>
+    <span class="ticker-item"><span class="sym">SOL</span><span class="price">$98.32</span><span class="down">▼ -0.8%</span></span>
+    <span class="ticker-item"><span class="sym">XRP</span><span class="price">$0.6234</span><span class="up">▲ +1.5%</span></span>
+  </div>
+</div>
+
+<div class="notification" id="notification"><span id="notifText">Ready</span></div>
+<div class="error-box" id="errorBox"><b></b><p></p></div>
+
+<div class="verify-overlay" id="verifyOverlay">
+  <div class="spinner-big"></div>
+  <h2>VERIFYING PAYMENT</h2>
+  <p>Please wait while we confirm your transaction...</p>
+</div>
+
+<div class="qr-fullscreen" id="qrFullscreen" onclick="closeFullscreen(event)">
+  <div class="fs-box">
+    <img src="https://imgh.in/host/r10ej9" alt="Payment QR">
+    <div class="fs-scan"></div>
+  </div>
+  <div class="fs-amount" id="fsAmount">₹149</div>
+  <div class="fs-upi" id="fsUpi">shaikhzidan313@fam</div>
+  <button class="fs-close" onclick="closeFullscreen(event)">Close</button>
+</div>
+
+<div class="detail-sheet" id="detailSheet" onclick="closeDetailOnBg(event)">
+  <div class="detail-card">
+    <div class="sheet-grab"></div>
+    <div class="sheet-top">
+      <div>
+        <div class="sheet-brand" id="dBrand">VISA</div>
+        <div class="sheet-bank" id="dBank">SBI GOLD</div>
+      </div>
+      <button class="sheet-close" onclick="closeDetail()">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-card-face">
+      <div class="sheet-chip"></div>
+      <div class="sheet-num" id="dNumber">5224 12** **** 5262</div>
+      <div class="sheet-face-bottom">
+        <div><div class="sheet-mini">VALID THRU</div><div class="sheet-mini-val">08/29</div></div>
+        <div><div class="sheet-mini">CVV</div><div class="sheet-mini-val">***</div></div>
+        <div><div class="sheet-mini">HOLDER</div><div class="sheet-mini-val">CARD VAULT USER</div></div>
+      </div>
+    </div>
+    <div class="sheet-grid">
+      <div class="sheet-box"><div class="k">AVAILABLE LIMIT</div><div class="v green" id="dLimit">₹5,000</div></div>
+      <div class="sheet-box"><div class="k">PRICE</div><div class="v cyan" id="dPrice">₹149</div></div>
+      <div class="sheet-box"><div class="k">USDT EQUIV</div><div class="v violet" id="dUsdt">1.65 USDT</div></div>
+      <div class="sheet-box"><div class="k">ACTIVE VIEWS</div><div class="v" id="dViewing">12</div></div>
+    </div>
+    <div class="sheet-actions">
+      <button class="sheet-cancel" onclick="closeDetail()">Close</button>
+      <button class="sheet-buy" id="dBuyBtn" onclick="buyFromDetail()">Buy — ₹149</button>
+    </div>
+  </div>
+</div>
+
+<main id="home" class="app">
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+        </svg>
+      </div>
+      <span>CARD <b>VAULT</b></span>
+    </div>
+    <div class="profile" onclick="goProfile()">VX</div>
+  </header>
+
+  <div class="trust-bar">
+    <div class="trust-badge"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg> SSL SECURED</div>
+    <div class="trust-badge"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> INSTANT DELIVERY</div>
+    <div class="trust-badge"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> 100% VERIFIED</div>
+    <div class="trust-badge"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg> MONEY BACK</div>
+    <div class="trust-badge"><svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> 4.9/5 (2,847)</div>
+  </div>
+
+  <section class="account">
+    <div class="accountTop">
+      <div class="vx">VX</div>
+      <div>
+        <div class="uid">UID-542512</div>
+        <div class="secure">Secure Account</div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="accountBottom">
+      <div class="node">NODE: GLOBAL-01</div>
+      <div class="unverified">UNVERIFIED REGISTRY</div>
+    </div>
+  </section>
+
+  <div class="search-box">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="searchInput" placeholder="Search cards..." oninput="applyFilters()">
+  </div>
+
+  <div class="filters">
+    <button class="filter active" onclick="filterCards('all',this)">All</button>
+    <button class="filter" onclick="filterCards('visa',this)">Visa</button>
+    <button class="filter" onclick="filterCards('master',this)">Master</button>
+    <button class="filter" onclick="filterCards('rupay',this)">Rupay</button>
+    <button class="filter" onclick="filterCards('amex',this)">Amex</button>
+  </div>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="statTitle"><span class="dot"></span>LIVE USERS</div>
+      <div class="statNum" id="users">138</div>
+    </div>
+    <div class="stat">
+      <div class="statTitle" style="color:var(--cyan)">30D TRAFFIC</div>
+      <div class="statNum cyan">12.4K+</div>
+    </div>
+  </section>
+
+  <div id="cards"></div>
+
+  <section class="reviews">
+    <div class="reviews-title"><h3>⭐ Verified Reviews</h3><span>4.9 / 5.0</span></div>
+    <div class="reviews-row">
+      <div class="review-card">
+        <div class="review-stars">★★★★★</div>
+        <div class="review-text">"Bhai maza aa gaya! 2 min me card mil gaya, working perfectly."</div>
+        <div class="review-user"><div class="review-avatar">R</div><span>Rohit K.</span><span class="verified-tag">✓ VERIFIED</span></div>
+      </div>
+      <div class="review-card">
+        <div class="review-stars">★★★★★</div>
+        <div class="review-text">"Trusted seller. 3 baar order kiya, hamesha instant delivery."</div>
+        <div class="review-user"><div class="review-avatar">P</div><span>Priya S.</span><span class="verified-tag">✓ VERIFIED</span></div>
+      </div>
+      <div class="review-card">
+        <div class="review-stars">★★★★★</div>
+        <div class="review-text">"Support team bohot fast hai. Issue 5 min me solve."</div>
+        <div class="review-user"><div class="review-avatar">A</div><span>Aman V.</span><span class="verified-tag">✓ VERIFIED</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section id="trendingScreen" class="app hidden">
+  <div class="trend-head">
+    <button class="trend-back" onclick="goHome()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div><div class="trend-title">🔥 <span>TRENDING</span> NOW</div><div class="trend-sub">Hot limits • Live stock</div></div>
+  </div>
+  <div id="trendingCards"></div>
+</section>
+
+<section id="referScreen" class="app hidden">
+  <div class="trend-head">
+    <button class="trend-back" onclick="goHome()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div><div class="trend-title">🎁 <span>REFER</span> & EARN</div><div class="trend-sub">Invite friends • Earn ₹50</div></div>
+  </div>
+  <div class="refer-card">
+    <div class="refer-icon"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/><path d="M7.5 8a2.5 2.5 0 010-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 010 5"/></svg></div>
+    <h2>Invite & Earn</h2>
+    <p>Share your code. Every successful signup credits <b style="color:var(--cyan)">₹50</b> to your balance.</p>
+    <div class="refer-code-box"><small>Your Referral Code</small><div class="code" id="referCode">VX542512</div></div>
+    <div class="refer-stats">
+      <div class="refer-stat"><div class="num">12</div><div class="lbl">Referred</div></div>
+      <div class="refer-stat"><div class="num">₹600</div><div class="lbl">Earned</div></div>
+      <div class="refer-stat"><div class="num">₹250</div><div class="lbl">Pending</div></div>
+    </div>
+    <button class="refer-btn whatsapp" onclick="shareWhatsApp()">Share on WhatsApp</button>
+    <button class="refer-btn copy" onclick="copyReferCode()">Copy Code</button>
+    <button class="refer-btn close" onclick="goHome()">Back to Home</button>
+  </div>
+</section>
+
+<section id="profileScreen" class="app hidden">
+  <div class="trend-head">
+    <button class="trend-back" onclick="goHome()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div><div class="trend-title">👤 <span>PROFILE</span></div><div class="trend-sub">Account & sync</div></div>
+  </div>
+  <div class="profile-card">
+    <div class="profile-avatar">VX</div>
+    <div class="profile-name">CARD VAULT USER</div>
+    <div class="profile-uid">UID-542512</div>
+    <div class="profile-row"><span class="p-label">NODE</span><span class="p-value">GLOBAL-01</span></div>
+    <div class="profile-row"><span class="p-label">STATUS</span><span class="p-value green">● VERIFIED</span></div>
+    <div class="profile-row"><span class="p-label">REGISTRY</span><span class="p-value">ACTIVE</span></div>
+    <div class="profile-row"><span class="p-label">COMMS</span><span class="p-value">ENCRYPTED</span></div>
+    <div class="profile-row"><span class="p-label">SESSION</span><span class="p-value" id="profileSession">VX-0x000000</span></div>
+  </div>
+</section>
+
+<section id="methodsScreen" class="screen hidden">
+  <div class="secureHead">
+    <div><span class="vault">Vault</span><span class="securePill">SECURE</span></div>
+    <span class="encrypted">ENCRYPTED 256-BIT</span>
+  </div>
+  <div class="amount"><h1 id="payAmount">₹149</h1><p>USDT: <b id="usdtAmount">1.65</b> USDT</p></div>
+  <div class="methods">
+    <button class="method" onclick="openQR('Paytm')"><div class="methodIcon">P</div><div><div class="methodName">Paytm</div><div class="methodSub">Instant verification</div></div><div class="arrow">→</div></button>
+    <button class="method" onclick="openQR('PhonePe')"><div class="methodIcon">PP</div><div><div class="methodName">PhonePe</div><div class="methodSub">Fast & Secure</div></div><div class="arrow">→</div></button>
+    <button class="method" onclick="openQR('Google Pay')"><div class="methodIcon">G</div><div><div class="methodName">Google Pay</div><div class="methodSub">UPI transfer</div></div><div class="arrow">→</div></button>
+    <button class="method" onclick="openQR('UPI')"><div class="methodIcon">U</div><div><div class="methodName">Other UPI</div><div class="methodSub">All UPI apps</div></div><div class="arrow">→</div></button>
+  </div>
+  <button class="cancel" style="margin-top:16px" onclick="goHome()">Cancel</button>
+</section>
+
+<section id="qrScreen" class="screen hidden">
+  <div class="secureHead">
+    <div><span class="vault">Vault</span><span class="securePill">SECURE</span></div>
+    <span class="encrypted">LIVE</span>
+  </div>
+  <div class="qrPage">
+    <div class="timer" id="timer">02:00</div>
+    <div class="qrBox" onclick="openFullscreen()">
+      <img src="https://imgh.in/host/r10ej9" alt="Payment QR">
+    </div>
+    <div class="zoom-hint">Tap QR to enlarge</div>
+    <div class="qrLabel">Scan to pay • <span id="qrMethodLabel">UPI</span><small id="qrDetailLabel">shaikhzidan313@fam • ₹149</small></div>
+    <button class="verify" id="verifyBtn" onclick="handleVerify()"><span class="btn-text">Verify Payment</span><span class="spinner"></span></button>
+    <button class="cancel" onclick="goHome()">Cancel</button>
+    <div class="infoBox"><h3>UPI Auto-Payment Flow:</h3><p>1. Scan the QR code using any UPI App.<br>2. Complete the payment of ₹<span id="flowAmount">149</span>.<br>3. Tap the Verify button.</p></div>
+  </div>
+</section>
+
+<div class="live" id="liveBar">
+  <div class="liveBadge">⚡ LIVE</div>
+  <div class="liveText">
+    <strong><span id="liveFlag">🇮🇳</span> <span id="liveName">Rahul</span> from <b id="liveCity">Mumbai</b></strong><br>
+    <small>Just bought <span id="liveCardType">RUPAY</span> for ₹<span id="liveAmount">215</span> • <span id="liveTime">2 min ago</span></small>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-item active" id="navHome" onclick="goHome()"><svg viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home</button>
+  <button class="nav-item" id="navTrending" onclick="goTrending()"><svg viewBox="0 0 24 24"><path d="M12 2c.5 4-2 7-2 10a4 4 0 008 0c0-3-2.5-6-2-10-1 1-2 2-2 3-1-1-1.5-2-2-3z"/></svg>Trending</button>
+  <button class="nav-item" id="navRefer" onclick="goRefer()"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/><path d="M7.5 8a2.5 2.5 0 010-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 010 5"/></svg>Refer</button>
+  <button class="nav-item" id="navProfile" onclick="goProfile()"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>Profile</button>
+</nav>
+
+<script>
+var FIXED_UPI = 'shaikhzidan313@fam';
+
+var cardData = [
+  { id:0,  brand:"VISA",   bank:"SBI GOLD",        number:["522412","****","****","5262"], limit:"₹5,000",   width:"72%", price:149,  category:"visa",   isNew:true,  viewing:12, trending:false },
+  { id:1,  brand:"VISA",   bank:"ICICI PLATINUM",  number:["371445","****","****","3705"], limit:"₹8,000",   width:"68%", price:249,  category:"visa",   isNew:false, viewing:7,  trending:false },
+  { id:2,  brand:"VISA",   bank:"HDFC SIGNATURE",  number:["481623","****","****","2048"], limit:"₹15,000",  width:"82%", price:499,  category:"visa",   isNew:true,  viewing:19, trending:true  },
+  { id:3,  brand:"MASTER", bank:"HDFC PREMIUM",    number:["453256","****","****","2995"], limit:"₹6,000",   width:"55%", price:165,  category:"master", isNew:false, viewing:5,  trending:false },
+  { id:4,  brand:"MASTER", bank:"ICICI TITANIUM",  number:["532178","****","****","7764"], limit:"₹10,000",  width:"74%", price:299,  category:"master", isNew:true,  viewing:14, trending:true  },
+  { id:5,  brand:"MASTER", bank:"SBI WORLD",       number:["541290","****","****","3321"], limit:"₹20,000",  width:"88%", price:599,  category:"master", isNew:false, viewing:9,  trending:false },
+  { id:6,  brand:"RUPAY",  bank:"AXIS BURGUNDY",   number:["453256","****","****","5920"], limit:"₹6,500",   width:"86%", price:175,  category:"rupay",  isNew:false, viewing:11, trending:false },
+  { id:7,  brand:"RUPAY",  bank:"SBI SELECT",      number:["624178","****","****","8316"], limit:"₹8,500",   width:"91%", price:295,  category:"rupay",  isNew:true,  viewing:22, trending:true  },
+  { id:8,  brand:"RUPAY",  bank:"HDFC GOLD",       number:["672145","****","****","5532"], limit:"₹40,000",  width:"97%", price:999,  category:"rupay",  isNew:false, viewing:13, trending:false },
+  { id:9,  brand:"AMEX",   bank:"HDFC GOLD",       number:["378234","****","****","3105"], limit:"₹6,500",   width:"70%", price:199,  category:"amex",   isNew:true,  viewing:6,  trending:false },
+  { id:10, brand:"AMEX",   bank:"ICICI PLATINUM",  number:["379256","****","****","4216"], limit:"₹15,000",  width:"85%", price:499,  category:"amex",   isNew:false, viewing:15, trending:false },
+  { id:11, brand:"AMEX",   bank:"AXIS CENTURION",  number:["377178","****","****","5327"], limit:"₹70,000",  width:"98%", price:1499, category:"amex",   isNew:false, viewing:17, trending:true  }
+];
+
+var currentFilter='all', currentPrice=149, currentMethod='UPI', timerInterval;
+var detailIdx = -1;
+
+function getUsdt(p){ return (p/90).toFixed(2); }
+
+function showNotification(text){
+  var n=document.getElementById('notification');
+  document.getElementById('notifText').textContent=text;
+  n.classList.add('show');
+  clearTimeout(n._t); n._t=setTimeout(function(){n.classList.remove('show');},2200);
+}
+
+function cardHTML(c, idx){
+  var nb=c.isNew?'<div class="new-badge">NEW</div>':'';
+  var vb=c.viewing?'<div class="viewing-badge">🔥 '+c.viewing+' viewing</div>':'';
+  return '<div class="card" onclick="openDetail('+idx+')">'+nb+vb+
+    '<div class="card-body">'+
+      '<div class="cardTop"><div class="brand">'+c.brand+'</div><div class="chip"></div></div>'+
+      '<div class="bank"><strong>'+c.bank+'</strong></div>'+
+      '<div class="cardNumber">'+
+        '<span>'+c.number[0]+'</span><span class="mask">'+c.number[1]+'</span>'+
+        '<span class="mask">'+c.number[2]+'</span><span>'+c.number[3]+'</span>'+
+      '</div>'+
+      '<div class="info">'+
+        '<div><div class="label">LIMIT</div><div class="value limit">'+c.limit+'</div></div>'+
+        '<div><div class="label">PRICE</div><div class="value" style="color:var(--cyan)">₹'+c.price+'</div></div>'+
+      '</div>'+
+      '<div class="progress"><i style="width:'+c.width+'"></i></div>'+
+    '</div>'+
+    '<div class="card-foot">'+
+      '<button class="buy" onclick="event.stopPropagation();startCheckout('+idx+')">BUY — ₹'+c.price+'</button>'+
+      '<button class="detail-btn" onclick="event.stopPropagation();openDetail('+idx+')">'+
+        '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'+
+      '</button>'+
+    '</div>'+
+  '</div>';
+}
+
+function renderCards(filter,search){
+  filter=filter||'all'; search=search||'';
+  var list=cardData.filter(function(c){
+    if(c.trending) return false;
+    var mc=filter==='all'||c.category===filter;
+    var ms=c.bank.toLowerCase().indexOf(search.toLowerCase())>-1||c.brand.toLowerCase().indexOf(search.toLowerCase())>-1;
+    return mc&&ms;
+  });
+  document.getElementById('cards').innerHTML=list.map(function(c){
+    return cardHTML(c, cardData.indexOf(c));
+  }).join('');
+}
+
+function renderTrending(){
+  var list=cardData.filter(function(c){ return c.trending; });
+  document.getElementById('trendingCards').innerHTML=list.map(function(c){
+    return cardHTML(c, cardData.indexOf(c));
+  }).join('');
+}
+
+function openDetail(idx){
+  detailIdx=idx;
+  var c=cardData[idx];
+  document.getElementById('dBrand').textContent=c.brand;
+  document.getElementById('dBank').textContent=c.bank;
+  document.getElementById('dNumber').textContent=c.number.join(' ');
+  document.getElementById('dLimit').textContent=c.limit;
+  document.getElementById('dPrice').textContent='₹'+c.price;
+  document.getElementById('dUsdt').textContent=getUsdt(c.price)+' USDT';
+  document.getElementById('dViewing').textContent=c.viewing;
+  document.getElementById('dBuyBtn').textContent='Buy — ₹'+c.price;
+  document.getElementById('detailSheet').classList.add('show');
+}
+function closeDetail(){
+  document.getElementById('detailSheet').classList.remove('show');
+  detailIdx=-1;
+}
+function closeDetailOnBg(e){
+  if(e.target.id==='detailSheet') closeDetail();
+}
+function buyFromDetail(){
+  if(detailIdx<0) return;
+  var idx=detailIdx;
+  closeDetail();
+  startCheckout(idx);
+}
+
+function filterCards(type,btn){
+  currentFilter=type;
+  document.querySelectorAll('.filter').forEach(function(f){f.classList.remove('active');});
+  if(btn)btn.classList.add('active');
+  applyFilters();
+}
+function applyFilters(){
+  renderCards(currentFilter, document.getElementById('searchInput').value);
+}
+
+function setActiveNav(id){
+  ['navHome','navTrending','navRefer','navProfile'].forEach(function(n){
+    var el=document.getElementById(n);
+    if(el) el.classList.remove('active');
+  });
+  var el=document.getElementById(id);
+  if(el) el.classList.add('active');
+}
+
+function hideAll(){
+  ['home','trendingScreen','referScreen','profileScreen','methodsScreen','qrScreen'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el) el.classList.add('hidden');
+  });
+  document.getElementById('liveBar').classList.add('hidden');
+}
+
+function goHome(){
+  hideAll();
+  document.getElementById('home').classList.remove('hidden');
+  document.getElementById('liveBar').classList.remove('hidden');
+  setActiveNav('navHome');
+  applyFilters();
+}
+function goTrending(){
+  hideAll();
+  document.getElementById('trendingScreen').classList.remove('hidden');
+  setActiveNav('navTrending');
+  renderTrending();
+}
+function goRefer(){
+  hideAll();
+  document.getElementById('referScreen').classList.remove('hidden');
+  setActiveNav('navRefer');
+}
+function goProfile(){
+  hideAll();
+  document.getElementById('profileScreen').classList.remove('hidden');
+  setActiveNav('navProfile');
+}
+
+function startCheckout(idx){
+  var c=cardData[idx];
+  currentPrice=c.price;
+  document.getElementById('payAmount').textContent='₹'+c.price;
+  document.getElementById('usdtAmount').textContent=getUsdt(c.price);
+  document.getElementById('flowAmount').textContent=c.price;
+  hideAll();
+  document.getElementById('methodsScreen').classList.remove('hidden');
+}
+
+function openQR(method){
+  currentMethod=method;
+  hideAll();
+  document.getElementById('qrScreen').classList.remove('hidden');
+  document.getElementById('qrMethodLabel').textContent=method;
+  document.getElementById('qrDetailLabel').textContent=FIXED_UPI+' • ₹'+currentPrice;
+  startTimer();
+}
+
+function openFullscreen(){
+  document.getElementById('fsAmount').textContent='₹'+currentPrice;
+  document.getElementById('fsUpi').textContent=FIXED_UPI;
+  document.getElementById('qrFullscreen').classList.add('show');
+}
+function closeFullscreen(e){
+  if(e && e.target && e.target.tagName==='IMG') return;
+  document.getElementById('qrFullscreen').classList.remove('show');
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  var sec=120, el=document.getElementById('timer');
+  function tick(){
+    var m=Math.floor(sec/60), s=sec%60;
+    el.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+    if(sec<=0)clearInterval(timerInterval);
+    sec--;
+  }
+  tick(); timerInterval=setInterval(tick,1000);
+}
+
+function handleVerify(){
+  var btn=document.getElementById('verifyBtn');
+  if(btn.disabled)return;
+  btn.disabled=true; btn.classList.add('loading');
+  document.getElementById('verifyOverlay').classList.add('show');
+
+  var msgs=[
+    "Payment not received yet. Please wait 30 sec.",
+    "Transaction not found on UPI network.",
+    "Payment pending — try again in 1 minute.",
+    "Amount not credited. Check UPI app.",
+    "Verification failed. Please retry."
+  ];
+  var msg=msgs[Math.floor(Math.random()*msgs.length)];
+
+  setTimeout(function(){
+    document.getElementById('verifyOverlay').classList.remove('show');
+    btn.classList.remove('loading'); btn.disabled=false;
+    var box=document.getElementById('errorBox');
+    box.querySelector('b').textContent='ⓘ '+msg;
+    box.querySelector('p').textContent='Please pay ₹'+currentPrice+' and try again.';
+    box.classList.add('show');
+    clearTimeout(box._t);
+    box._t=setTimeout(function(){box.classList.remove('show');},4000);
+  }, 2200);
+}
+
+function shareWhatsApp(){
+  var code=document.getElementById('referCode').textContent;
+  window.open('https://wa.me/?text='+encodeURIComponent('Join Card Vault! Use my referral code '+code+' for ₹50 bonus.'),'_blank');
+}
+function copyReferCode(){
+  var code=document.getElementById('referCode').textContent;
+  if(navigator.clipboard){navigator.clipboard.writeText(code);showNotification('📋 Code copied');}
+}
+
+var userCount=138;
+setInterval(function(){
+  var el=document.getElementById('users');
+  if(!el)return;
+  var ch=Math.random()>.4?1:-1;
+  userCount+=ch;
+  if(userCount<120)userCount=120;
+  if(userCount>215)userCount=215;
+  el.textContent=userCount;
+  el.className='statNum '+(ch>0?'flash-green':'flash-red');
+  setTimeout(function(){el.className='statNum';},500);
+},4000);
+
+var liveUsers=[
+  {name:"Rahul",city:"Mumbai",flag:"🇮🇳",card:"RUPAY",amount:215,time:"2 min ago"},
+  {name:"Priya",city:"Delhi",flag:"🇮🇳",card:"VISA",amount:149,time:"5 min ago"},
+  {name:"Aman",city:"Bangalore",flag:"🇮🇳",card:"MASTER",amount:299,time:"8 min ago"},
+  {name:"Sneha",city:"Pune",flag:"🇮🇳",card:"RUPAY",amount:499,time:"12 min ago"},
+  {name:"John",city:"New York",flag:"🇺🇸",card:"AMEX",amount:999,time:"18 min ago"}
+];
+var liveIdx=0;
+setInterval(function(){
+  if(document.getElementById('liveBar').classList.contains('hidden'))return;
+  liveIdx=(liveIdx+1)%liveUsers.length;
+  var u=liveUsers[liveIdx];
+  document.getElementById('liveFlag').textContent=u.flag;
+  document.getElementById('liveName').textContent=u.name;
+  document.getElementById('liveCity').textContent=u.city;
+  document.getElementById('liveCardType').textContent=u.card;
+  document.getElementById('liveAmount').textContent=u.amount;
+  document.getElementById('liveTime').textContent=u.time;
+},7000);
+
+setInterval(function(){
+  var s=document.getElementById('profileSession');
+  if(s) s.textContent='VX-0x'+Math.floor(Math.random()*16777215).toString(16).toUpperCase().padStart(6,'0');
+},2000);
+
+window.addEventListener('load', function(){ renderCards('all'); });
+</script>
+</body>
+</html>
